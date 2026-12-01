@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <!--
+    If you are serving your web app in a path other than the root, change the
+    href value below to reflect the base path you are serving from.
+
+    The path provided below has to start and end with a slash "/" in order for
+    it to work correctly.
+
+    For more details:
+    * https://developer.mozilla.org/en-US/docs/Web/HTML/Element/base
+
+    This is a placeholder for base href that will be replaced by the value of
+    the `--base-href` argument provided to `flutter build`.
+  -->
+  <base href="$FLUTTER_BASE_HREF">
+
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="description" content="A new Flutter project.">
+
+  <!-- iOS meta tags & icons -->
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="kampusku">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/png" href="favicon.png"/>
+
+  <title>kampusku</title>
+  <link rel="manifest" href="manifest.json">
+</head>
+<body>
+  <!--
+    You can customize the "flutter_bootstrap.js" script.
+    This is useful to provide a custom configuration to the Flutter loader
+    or to give the user feedback during the initialization process.
+
+    For more details:
+    * https://docs.flutter.dev/platform-integration/web/initialization
+  -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js" defer></script>
+  <script>
+    window.kampuskuOcrImageBytes = async function (bytes) {
+      if (typeof Tesseract === 'undefined') {
+        throw new Error('Library OCR web belum termuat. Pastikan browser terhubung internet.');
+      }
+      const blob = new Blob([bytes]);
+      let ocrInput = blob;
+
+      // Perbesar gambar beresolusi kecil & tingkatkan kontras agar baris tabel berwarna terbaca jelas.
+      try {
+        const bitmap = await createImageBitmap(blob);
+        const scale = bitmap.width < 2400 ? Math.min(3.5, Math.max(2, 2600 / bitmap.width)) : 1;
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(bitmap.width * scale);
+        canvas.height = Math.round(bitmap.height * scale);
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.filter = 'grayscale(1) contrast(1.35)';
+        ctx.imageSmoothingEnabled = true;
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+        ocrInput = canvas;
+        if (typeof bitmap.close === 'function') bitmap.close();
+      } catch (_) {}
+
+      const result = await Tesseract.recognize(ocrInput, 'eng', {}, { text: true, tsv: true });
+      const data = result && result.data;
+      if (!data) return '';
+
+      const words = [];
+      const tsvLines = (data.tsv || '').split(/\r?\n/);
+      for (const line of tsvLines) {
+        const cols = line.split('\t');
+        if (cols.length >= 12 && cols[0] === '5' && cols[11] && cols[11].trim()) {
+          words.push({
+            left: Number(cols[6]),
+            top: Number(cols[7]),
+            width: Number(cols[8]),
+            height: Number(cols[9]),
+            text: cols[11].trim(),
+          });
+        }
+      }
+      if (words.length === 0) return data.text || '';
+
+      words.sort((a, b) => (a.top + a.height / 2) - (b.top + b.height / 2));
+      const heights = words.map(w => w.height).filter(h => h > 0);
+      const avgH = heights.length ? heights.reduce((a, b) => a + b, 0) / heights.length : 16;
+      const yTol = Math.max(6, Math.min(40, avgH * 0.65));
+
+      const rows = [];
+      for (const w of words) {
+        const cy = w.top + w.height / 2;
+        if (rows.length === 0) {
+          rows.push([w]);
+          continue;
+        }
+        const last = rows[rows.length - 1];
+        const lastAvgY = last.reduce((s, item) => s + (item.top + item.height / 2), 0) / last.length;
+        if (Math.abs(cy - lastAvgY) <= yTol) {
+          last.push(w);
+        } else {
+          rows.push([w]);
+        }
+      }
+
+      const colGap = Math.max(14, avgH * 1.1);
+      return rows.map(row => {
+        row.sort((a, b) => a.left - b.left);
+        let line = '';
+        let prev = null;
+        for (const w of row) {
+          if (!prev) {
+            line = w.text;
+          } else {
+            const gap = w.left - (prev.left + prev.width);
+            line += (gap > colGap ? ' | ' : ' ') + w.text;
+          }
+          prev = w;
+        }
+        return line;
+      }).join('\n');
+    };
+  </script>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>
