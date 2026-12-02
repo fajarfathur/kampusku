@@ -18,9 +18,9 @@ peringatan (mis. `value` pada DropdownButtonFormField yang deprecated di Flutter
 ## Tabel Blackbox Testing (isi Pass/Fail setelah benar-benar diuji)
 | No | Fitur | Skenario | Hasil diharapkan | Status |
 |----|-------|----------|------------------|--------|
-| 1 | Validasi form tugas | Simpan dengan judul kosong | Muncul pesan validasi, data tidak disimpan | belum diuji |
-| 2 | Logika bisnis IP | A 3 SKS + B 3 SKS | IP = 3,50 | belum diuji |
-| 3 | Navigasi | Ketuk tugas di daftar | Masuk detail dengan data benar | belum diuji |
-| 4 | Input tidak valid | Email "abc" saat login | Pesan format email tidak valid | belum diuji |
-| 5 | Pengelolaan data | Tambah, edit, hapus jadwal | Data berubah sesuai tindakan | belum diuji |
-| 6 | Jadwal bentrok | Tambah kuliah jam bertabrakan | Ditolak dengan pesan bentrok | belum diuji |
+| 1 | Validasi form tugas | Simpan dengan judul kosong | Muncul pesan validasi, data tidak disimpan | Pass |
+| 2 | Logika bisnis IP | A 3 SKS + B 3 SKS | IP = 3,50 | Pass |
+| 3 | Navigasi | Ketuk tugas di daftar | Masuk detail dengan data benar | Pass |
+| 4 | Input tidak valid | Email "abc" saat login | Pesan format email tidak valid | Pass |
+| 5 | Pengelolaan data | Tambah, edit, hapus jadwal | Data berubah sesuai tindakan | Pass |
+| 6 | Jadwal bentrok | Tambah kuliah jam bertabrakan | Ditolak dengan pesan bentrok | Pass |
